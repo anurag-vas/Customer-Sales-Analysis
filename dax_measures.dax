@@ -1,0 +1,108 @@
+-- Measures and calculated columns as they are in the report
+
+[Customer color] =
+IF([Customers]>[Per year Customers],"#85BD5F","#A83F22")
+
+[Average color] =
+IF([AVG UNIT PRICE]>[Per Year AVG  Price],"#85BD5F","#A83F22")
+
+[Quantity  color] =
+IF([Total Qt]>[Per Year QTY],"#85BD5F","#A83F22")
+
+[Sales color] =
+IF([Total Sales]>[Per Year Sales],"#85BD5F","#A83F22")
+
+[AVG UNIT PRICE] =
+AVERAGE(fact_table[unit_price])
+
+[Customers] =
+DISTINCTCOUNT(customer_dim[coustomer_key])
+
+[Total Qt] =
+SUM(fact_table[quantity])
+
+[Total Sales] =
+SUM(fact_table[total_price])
+
+[Per Year AVG  Price] =
+CALCULATE([AVG UNIT PRICE],SAMEPERIODLASTYEAR(time_dim[date_key]),REMOVEFILTERS())
+
+[Per year Customers] =
+CALCULATE([Customers],SAMEPERIODLASTYEAR(time_dim[date_key]),REMOVEFILTERS())
+
+[Per Year QTY] =
+CALCULATE([Total Qt],SAMEPERIODLASTYEAR(time_dim[date_key]),REMOVEFILTERS())
+
+[Per Year Sales] =
+CALCULATE([Total Sales],SAMEPERIODLASTYEAR(time_dim[date_key]),REMOVEFILTERS())
+
+[YOY Customer %] =
+var a = DIVIDE([Customers],[Per year Customers])-1
+       var label = FORMAT(a,"#0.0%")
+       RETURN label & IF(a>0,"Up","Down")
+
+[YOY Price %] =
+var a = DIVIDE([AVG UNIT PRICE],[Per Year AVG  Price])-1
+       var label = FORMAT(a,"#0.0%")
+       RETURN label & IF(a>0,"Up","Down")
+
+[YOY Quantity %] =
+var a = DIVIDE([Total Qt],[Per Year QTY])-1
+       var label = FORMAT(a,"#0.0%")
+       RETURN label & IF(a>0,"Up","Down")
+
+[YOY Sales %] =
+var a = DIVIDE([Total Sales],[Per Year Sales])-1
+       var label = FORMAT(a,"#0.0%")
+       RETURN label & IF(a>0,"Up","Down")
+
+[Total orders] =
+DISTINCTCOUNT(fact_table[payment_key])
+
+[Returning customer %] =
+DIVIDE([Returning_customer count],[Active_customer],0)
+
+[Returning_customer count] =
+var tbl = ADDCOLUMNS(SUMMARIZE(fact_table,customer_dim[coustomer_key]),"order count",CALCULATE(DISTINCTCOUNT(fact_table[payment_key])))
+RETURN COUNTROWS(FILTER(tbl,[order count]>1))
+
+[Average_purchase_freq] =
+DIVIDE([Total orders],[Active_customer],0)
+
+[Active_customer] =
+DISTINCTCOUNT(customer_dim[coustomer_key])
+
+[Monthly new customer] =
+var currentmonth = SELECTEDVALUE(time_dim[Month_Year])
+RETURN CALCULATE(DISTINCTCOUNT(customer_dim[coustomer_key]),FILTER(ALL(customer_dim),FORMAT(customer_dim[first_purchase_date], "yyyyMM") = CALCULATE(SELECTEDVALUE(time_dim[Month_Year]),ALLSELECTED(time_dim))))
+
+Trans_dim[Trans_Display] =
+Trans_dim[bank_name] & "-" & Trans_dim[trans_type]
+
+Trans_dim[Transaction_Label] =
+Trans_dim[trans_type]
+
+time_dim[Month_Year] =
+FORMAT(time_dim[date], "MMM YYYY")
+
+time_dim[date_key] =
+FORMAT(time_dim[date],"YYYY-MM-DD")
+
+store_dim[Store_loc] =
+store_dim[division] & "-" & store_dim[district]
+
+customer_dim[order count] =
+CALCULATE(DISTINCTCOUNT(fact_table[payment_key]),
+FILTER(fact_table,customer_dim[coustomer_key]=fact_table[coustomer_key]))
+
+customer_dim[order bucket] =
+SWITCH(TRUE(),
+customer_dim[order count] >= 38,"38+ orders",
+customer_dim[order count] >= 34,"34-37 orders",
+customer_dim[order count] >= 30,"30-33 orders",
+"unknown"
+)
+
+customer_dim[first_purchase_date] =
+var current_customer = SELECTEDVALUE(customer_dim[coustomer_key])
+RETURN CALCULATE( MIN(time_dim[date_key]),fact_table[coustomer_key] = current_customer )
