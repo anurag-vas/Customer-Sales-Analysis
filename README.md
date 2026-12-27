@@ -37,7 +37,7 @@ erDiagram
 
 **Customer and product insights:** customer KPIs, order buckets, product detail and location-wise sales.
 
-![Customer and product insights](screenshots/02_customer_product_insights.png)
+![Customer and product insights](/Customer%20and%20Product%20Insights.png)
 
 ## What I did
 - Trimmed, cleaned and type-converted six CSV files in Power Query.
